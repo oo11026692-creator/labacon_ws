@@ -1,0 +1,4 @@
+# Parameters for EKF node
+ekf_filter_node_local:
+  ros__parameters:
+    publish_tf: true

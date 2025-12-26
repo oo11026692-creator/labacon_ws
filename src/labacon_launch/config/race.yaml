@@ -1,0 +1,47 @@
+yolov5_cone_detector_left:
+  ros__parameters:
+    model_path: data/best.pt
+    image_topic: /camera/left/image_raw
+    detection_topic: /cone_detections_2d_left
+
+    use_color_filter: false      # ✅ 우선 색 필터 OFF
+    confidence_threshold: 0.15   # 0.30 → 0.22 로 더 완화
+    iou_threshold: 0.45
+    inference_img_size: 1280     # 960보다 더 키워 작은 콘 recall↑ (GPU 여유되면 추천)
+
+    roi_ymin: 0.00               # 화면 전체 쓰자 (먼/작은 콘 포함)
+    roi_ymax: 1.00
+    min_box_area: 36             # 64 → 36 (작은 박스 허용)
+    min_aspect: 0.40             # 0.60 → 0.40
+
+yolov5_cone_detector_right:
+  ros__parameters:
+    model_path: data/best.pt
+    image_topic: /camera/right/image_raw
+    detection_topic: /cone_detections_2d_right
+
+    use_color_filter: false
+    confidence_threshold: 0.15
+    iou_threshold: 0.45
+    inference_img_size: 1280
+
+    roi_ymin: 0.00
+    roi_ymax: 1.00
+    min_box_area: 36
+    min_aspect: 0.40
+
+cone_fusion_node_left:
+  ros__parameters:
+    assoc_radius: 0.40
+    max_cluster_height: 1.0
+    min_cluster_points: 10
+    confirm_hits: 2
+    track_timeout: 0.6
+
+cone_fusion_node_right:
+  ros__parameters:
+    assoc_radius: 0.40
+    max_cluster_height: 1.0
+    min_cluster_points: 10
+    confirm_hits: 2
+    track_timeout: 0.6

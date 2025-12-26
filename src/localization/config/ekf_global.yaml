@@ -1,0 +1,37 @@
+ekf_filter_node_global:
+  ros__parameters:
+    frequency: 30.0
+    sensor_timeout: 0.1
+    two_d_mode: true
+    
+    map_frame: map
+    odom_frame: odom
+    base_link_frame: base_link
+    world_frame: map
+
+    publish_tf: true
+
+    # Input from the local EKF (fusing IMU and wheel encoders)
+    odom0: /odometry/local
+    odom0_config:
+      [true,  true,  false,
+       false, false, false,
+       false, false, false,
+       false, false, false,
+       false, false, false]
+    odom0_differential: false
+    odom0_queue_size: 10
+
+    # Input from navsat_transform_node (from GPS)
+    odom1: /odometry/gps
+    odom1_config:
+      [true,  true,  false,
+       false, false, false,
+       false, false, false,
+       false, false, false,
+       false, false, false]
+    odom1_differential: false
+    odom1_queue_size: 10
+
+    print_diagnostics: true
+

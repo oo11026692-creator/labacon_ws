@@ -1,0 +1,82 @@
+from setuptools import find_packages, setup
+from glob import glob
+import os
+import subprocess
+import sys
+from setuptools.command.develop import develop as _develop
+
+
+class DevelopCommand(_develop):
+    user_options = list(_develop.user_options) + [
+        ('uninstall', None, 'Remove existing develop installation if present'),
+        ('editable', None, 'Ignored compatibility flag for colcon'),
+        ('build-directory=', None, 'Build directory placeholder for colcon'),
+        ('script-dir=', None, 'Script install directory placeholder for colcon'),
+    ]
+    boolean_options = list(getattr(_develop, 'boolean_options', [])) + ['uninstall', 'editable']
+
+    def initialize_options(self):
+        super().initialize_options()
+        self.uninstall = False
+        self.editable = False
+        self.build_directory = None
+        self.script_dir = None
+
+    def run(self):
+        if getattr(self, 'uninstall', False):
+            egg_link = None
+            if getattr(self, 'install_dir', None):
+                egg_link = os.path.join(self.install_dir, f"{self.distribution.get_name()}.egg-link")
+            if egg_link and os.path.exists(egg_link):
+                try:
+                    os.remove(egg_link)
+                except OSError:
+                    pass
+            self.uninstall = False
+        cmd = [
+            sys.executable,
+            '-m',
+            'pip',
+            'install',
+            '-e',
+            '.',
+            '--use-pep517',
+            '--no-build-isolation',
+            '--disable-pip-version-check',
+        ]
+        if getattr(self, 'install_dir', None):
+            cmd.extend(['--target', self.install_dir])
+        if getattr(self, 'no_deps', False):
+            cmd.append('--no-deps')
+        if getattr(self, 'user', False):
+            cmd.append('--user')
+        if getattr(self, 'prefix', None):
+            cmd.extend(['--prefix', self.prefix])
+        if getattr(self, 'index_url', None):
+            cmd.extend(['--index-url', self.index_url])
+        subprocess.check_call(cmd)
+
+package_name = 'calibration_data'
+
+setup(
+    name=package_name,
+    version='0.0.0',
+    packages=find_packages(exclude=['test']),
+    data_files=[
+        ('share/ament_index/resource_index/packages',
+            ['resource/' + package_name]),
+        ('share/' + package_name, ['package.xml']),
+        (os.path.join('share', package_name, 'config'), glob(os.path.join('config', '*.yaml'))),
+    ],
+    install_requires=['setuptools'],
+    zip_safe=True,
+    maintainer='jio',
+    maintainer_email='jinoh2211@gmail.com',
+    description='TODO: Package description',
+    license='TODO: License declaration',
+    entry_points={
+        'console_scripts': [
+        ],
+    },
+    cmdclass={'develop': DevelopCommand},
+)

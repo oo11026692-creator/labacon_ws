@@ -1,0 +1,30 @@
+mpc_controller_node:
+  ros__parameters:
+    prediction_horizon_n: 20
+    time_step_dt: 0.1
+
+    # Vehicle geometry (ERP-42)
+    vehicle_wheelbase_l: 1.04              # 1040 mm wheelbase
+    wheel_radius_m: 0.165                  # 13 inch wheel -> diameter ≈ 0.33 m
+
+    # Speed limits
+    target_velocity: 4.0                   # m/s nominal cruise (~14.4 km/h)
+    max_speed_kmh: 25.0                    # physical limit from ERP-42 specs
+
+    # Actuator limits (Ackermann steering / RWD torque)
+    max_steer_rad: 0.436                   # ≈ 25°
+    max_accel_ms2: 2.0
+    min_accel_ms2: -3.0
+
+    # Cost weights (tune for ERP-42 chassis and sensors)
+    w_cte: 3000.0
+    w_eyaw: 3000.0
+    w_v: 150.0
+    w_steer: 60.0
+    w_accel: 60.0
+    w_dsteer: 600.0
+    w_daccel: 80.0
+
+    # Solver configuration
+    solver_num_samples: 500
+    use_cuda_fallback: true

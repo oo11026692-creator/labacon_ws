@@ -1,0 +1,21 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: Camera
+      Topic: /camera/image_raw
+      Normalize Range: true
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: Detections
+      Topic: /yolov5_cone_detector/debug_image
+      Normalize Range: true
+  Global Options:
+    Fixed Frame: map
+  Tools: []
+  Transformation:
+    Current: ""

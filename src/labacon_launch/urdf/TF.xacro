@@ -1,0 +1,98 @@
+<?xml version="1.0"?>
+<robot name="erp42_tf">
+  <link name="base_footprint"/>
+  <joint name="basefoot_to_baselink" type="fixed">
+    <origin xyz="0 0 0.110" rpy="0 0 0"/>
+    <parent link="base_footprint"/>
+    <child link="base_link"/>
+  </joint>
+
+  <link name="base_link">
+    <inertial>
+      <origin xyz="0 0 0" rpy="0 0 0"/>
+      <mass value="50.0"/>
+      <inertia ixx="1" ixy="0" ixz="0" iyy="1" iyz="0" izz="1"/>
+    </inertial>
+    <visual>
+      <origin xyz="0.815 0 0.275" rpy="0 0 0"/>
+      <geometry>
+        <box size="1.600 1.160 0.550"/>
+      </geometry>
+    </visual>
+    <collision>
+      <origin xyz="0.815 0 0.275" rpy="0 0 0"/>
+      <geometry>
+        <box size="1.600 1.160 0.550"/>
+      </geometry>
+    </collision>
+  </link>
+
+  <!-- LiDAR -->
+  <link name="lidar_link"/>
+  <joint name="base_to_lidar" type="fixed">
+    <origin xyz="1.38 0.00 0.70" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="lidar_link"/>
+  </joint>
+
+  <!-- IMU -->
+  <link name="imu_link"/>
+  <joint name="base_to_imu" type="fixed">
+    <origin xyz="0.54 0.02 0.70" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="imu_link"/>
+  </joint>
+
+  <!-- GPS -->
+  <link name="gps_link"/>
+  <joint name="base_to_gps" type="fixed">
+    <origin xyz="0.54 0.09 0.70" rpy="0 0 0"/>
+    <parent link="base_link"/>
+    <child link="gps_link"/>
+  </joint>
+
+  <!-- Left Camera -->
+  <link name="camera_left"/>
+  <joint name="base_to_cam_left" type="fixed">
+    <origin xyz="0.70 0.12 1.18" rpy="0 0 -0.0105"/>
+    <parent link="base_link"/>
+    <child link="camera_left"/>
+  </joint>
+
+  <link name="camera_left_optical"/>
+  <joint name="left_to_left_optical" type="fixed">
+    <origin xyz="0 0 0" rpy="-1.57079632679 0 -1.57079632679"/>
+    <parent link="camera_left"/>
+    <child link="camera_left_optical"/>
+  </joint>
+
+  <!-- Right Camera -->
+  <link name="camera_right"/>
+  <joint name="base_to_cam_right" type="fixed">
+    <origin xyz="0.70 -0.12 1.18" rpy="0 0 -0.0105"/>
+    <parent link="base_link"/>
+    <child link="camera_right"/>
+  </joint>
+
+  <link name="camera_right_optical"/>
+  <joint name="right_to_right_optical" type="fixed">
+    <origin xyz="0 0 0" rpy="-1.57079632679 0 -1.57079632679"/>
+    <parent link="camera_right"/>
+    <child link="camera_right_optical"/>
+  </joint>
+
+  <!-- Center Camera -->
+  <link name="camera_center"/>
+  <joint name="base_to_cam_center" type="fixed">
+    <origin xyz="0.70 0.00 1.18" rpy="0 0 -0.0576"/>
+    <parent link="base_link"/>
+    <child link="camera_center"/>
+  </joint>
+
+  <link name="camera_center_optical"/>
+  <joint name="center_to_center_optical" type="fixed">
+    <origin xyz="0 0 0" rpy="-1.57079632679 0 -1.57079632679"/>
+    <parent link="camera_center"/>
+    <child link="camera_center_optical"/>
+  </joint>
+</robot>
