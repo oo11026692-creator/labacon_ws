@@ -43,9 +43,14 @@ import math
 
 import numpy
 
-import sys
-sys.path.insert(0, '/home/sds/.local/lib/python3.10/site-packages')
-import transforms3d
+try:
+    import transforms3d
+except ImportError:
+    # venv 안에서 실행하면 사용자 site-packages(~/.local)가 빠져 있을 수 있어서 한 번 더 시도
+    import site
+    import sys
+    sys.path.append(site.getusersitepackages())
+    import transforms3d
 
 TRANSLATION_IDENTITY = [0.0, 0.0, 0.0]
 ROTATION_IDENTITY = numpy.identity(3, dtype=numpy.float64)
