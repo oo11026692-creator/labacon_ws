@@ -124,6 +124,21 @@ ros2 launch labacon_launch morai_launch.py
 - 조향이 반대로 움직이면 `steer_sign:=-1.0`, 라이다 좌우가 반대면 `morai_cloud_to_base`의 `flip_y`를 켜세요.
 - **RTX 50 시리즈에서 시뮬레이터가 Vulkan 렌더링 중 충돌**하면 `Simulator.x86_64` 를 래퍼로 감싸 `-force-vulkan -force-gfx-direct`(단일 스레드 렌더링)로 실행하세요. OpenGL(`-force-glcore`)은 충돌은 없지만 **카메라 센서가 동작하지 않습니다**(`Failed to read GPU texture`).
 
+### 4. 콘이 없는 맵: 벽 회피 데모
+
+콘이 없으면 `morai_launch.py` 의 경로 계획이 경로를 만들지 못해 차가 움직이지 않습니다.
+라이다만으로 벽을 피해 저속으로 돌아다니게 하는 데모가 따로 있습니다 (`wall_avoid` 노드).
+
+```bash
+ros2 launch labacon_launch morai_avoid_launch.py
+# 인자: max_speed:=1.5 (m/s)  stop_distance:=0.8 (m)  max_speed_kmh:=7.0  steer_sign:=1.0
+```
+
+- 차가 **스스로 전진**합니다(W 키 불필요). 앞이 막히면 속도를 줄이고, `stop_distance` 안이면 정지합니다.
+- 정지 후 후진은 하지 않으므로 벽을 정면으로 마주 보고 서면 그대로 멈춥니다(키보드로 빼 주세요).
+- 처음 실행할 때 벽 쪽으로 꺾으면 `steer_sign:=-1.0` 으로 다시 실행하세요.
+- 시뮬레이션 전용 데모이며 안전 장치가 아닙니다. 콘이 있는 맵에서는 `morai_launch.py` 를 쓰세요(둘을 동시에 켜지 마세요).
+
 > Gazebo용 `simulation_launch.py`, `attach_to_gazebo.launch.py`는 `gazebo_ros`가 설치되어 있어야 합니다.
 
 ## 개발 메모

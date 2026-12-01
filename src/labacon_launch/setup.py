@@ -90,6 +90,7 @@ setup(
             'morai_camera_adapter = labacon_launch.morai_bridge:camera_adapter_main',
             'morai_cloud_to_base = labacon_launch.morai_bridge:cloud_to_base_main',
             'morai_sim_setup = labacon_launch.morai_bridge:sim_setup_main',
+            'wall_avoid = labacon_launch.wall_avoid:main',
         ],
     },
     cmdclass={'develop': DevelopCommand},
