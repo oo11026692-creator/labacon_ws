@@ -64,21 +64,39 @@ PYTHONWARNINGS=ignore ros2 launch labacon_launch labacon_launch.py
 ## MORAI 시뮬레이션
 
 MORAI 시뮬레이터에서 같은 인식·계획·제어 파이프라인을 돌립니다. 실제 하드웨어와 EKF는 빼고,
-`labacon_launch/morai_bridge.py`의 브릿지 노드가 MORAI와 이 워크스페이스를 연결합니다.
+`labacon_launch/morai_bridge.py`의 노드가 MORAI와 이 워크스페이스를 연결합니다.
 
-| 노드 | 변환 |
+| 노드 | 역할 |
 |---|---|
-| `morai_ego_odom` | MORAI 차량 상태(`/Ego_topic`, **km/h**) → `/odometry/filtered`(**m/s**) + TF `map→base_footprint` |
-| `morai_cmd_bridge` | `/cmd_vel`(m/s, yaw rate) → MORAI `/ctrl_cmd`(**km/h**, 조향각 rad), 속도·조향 상한 적용 |
-| `morai_camera_adapter` | MORAI 압축 이미지 → `/camera/*/image_raw` + `camera_info`(캘리브레이션 파일 사용) |
+| `morai_sim_setup` | MORAI에 "ROS 2로 켤 토픽"(`config/morai_sim_ros2_config.json`)을 보내고 유지 |
+| `morai_ego_odom` | 차량 상태(`/Ego_topic`, **km/h**) → `/odometry/filtered`(**m/s**) + TF `map→base_footprint` |
+| `morai_cmd_bridge` | `/cmd_vel`(m/s) → MORAI `/ctrl_cmd`(**km/h**, 조향각), 속도·조향 상한 적용 |
+| `morai_camera_adapter` | 압축 이미지 → `/camera/*/image_raw` + `camera_info` |
+| `morai_cloud_to_base` | 라이다 점군(센서 좌표) → `/lidar/points`(`base_link` 좌표) |
 
-실행 순서 (터미널마다 ROS 환경을 source 해야 합니다):
+### 1. 센서/네트워크 프리셋 설치 (최초 1회)
+
+센서는 실제 차량의 `urdf/TF.xacro` 위치와 같게, 카메라는 실제 내부 파라미터(fx=648, 640x480, FOV 52.6°)와 같게 달아야 합니다.
+프리셋을 MORAI 런처 설정 폴더에 복사하세요. (버전 폴더 `24.R2.H2`는 설치된 시뮬레이터 버전에 맞게)
 
 ```bash
-# 1) MORAI 실행 후 로그인, 시나리오/맵 불러오기, 센서 설정 (아래 '센서 설정' 참고)
+S=~/MoraiLauncher_Lin/MoraiLauncher_Lin/MoraiLauncher_Lin_Data/SaveFile
+cp src/labacon_launch/config/morai/SensorInfo_WeGo_ERP42.json  $S/Sensor/24.R2.H2/
+cp src/labacon_launch/config/morai/NetworkInfo_WeGo_ERP42.json $S/Network/24.R2.H2/
+```
+
+| 센서 | ID | 위치(MORAI 좌표) |
+|---|---|---|
+| 카메라 좌 / 중앙 / 우 | 1 / 3 / 4 | x 0.70, y −0.12 / 0 / +0.12, z 1.29 |
+| 3D 라이다 | 2 | x 1.38, y 0, z 0.81 |
+
+### 2. 실행 순서 (터미널마다 ROS 환경을 source)
+
+```bash
+# 1) MORAI 런처 실행 → 로그인 → 맵/시나리오, 위 센서·네트워크 프리셋 선택 → 시뮬레이터 실행
 cd ~/MoraiLauncher_Lin/MoraiLauncher_Lin && ./MoraiLauncher_Lin.x86_64
 
-# 2) MORAI <-> ROS 2 브릿지 (MORAI 프로그램 쪽 ROS2 연결 설정은 MORAI 매뉴얼 참고)
+# 2) MORAI <-> ROS 2 브릿지 (계속 켜 둠)
 source /opt/ros/humble/setup.bash
 cd ~/MORAI-Example-ROS2 && source install/setup.bash
 ./release/morai_ros2_bridge_humble
@@ -90,19 +108,16 @@ source ~/labacon_ws/install/setup.bash
 ros2 launch labacon_launch morai_launch.py
 ```
 
-**센서 설정** — MORAI 센서 설정의 토픽 이름이 `morai_launch.py` 인자 기본값과 다르면 인자로 넘기세요.
+확인: `ros2 topic list` 에 `/Ego_topic`, `/camera/*/image_jpeg/compressed`, `/lidar3D` 가 보이고
+`ros2 topic hz` 로 데이터가 들어오는지 봅니다.
 
-| launch 인자 | 기본값 |
-|---|---|
-| `ego_topic` | `/Ego_topic` |
-| `left_compressed` / `center_compressed` / `right_compressed` | `/camera/{left,center,right}/image_jpeg/compressed` |
-| `lidar_topic` | `/lidar/points` |
-| `max_speed_kmh` | `10.0` (MORAI로 보내는 속도 상한) |
-| `steer_sign` | `1.0` (조향이 반대로 움직이면 `-1.0`) |
+### 3. 주의
 
-- 카메라 3대(좌/중앙/우, 640x480)와 라이다(PointCloud2)를 MORAI 차량에 달아야 하고, 장착 위치는 `labacon_launch/urdf/TF.xacro`와 같아야 합니다.
+- 캘리브레이션은 시뮬레이션 전용 `calibration_data/config_sim/`(TF.xacro 위치와 위 카메라 내부 파라미터로 계산)을 씁니다. 센서 위치/FOV를 바꾸면 이 파일도 다시 계산해야 합니다.
 - 속도 단위: MORAI는 km/h, 이 파이프라인은 m/s입니다. 변환은 브릿지에서만 합니다.
 - 시뮬레이션에는 EKF가 없어서 콘 좌표를 `odom`이 아니라 `map` 프레임으로 변환합니다.
+- 조향이 반대로 움직이면 `steer_sign:=-1.0`, 라이다 좌우가 반대면 `morai_cloud_to_base`의 `flip_y`를 켜세요.
+- RTX 50 시리즈 등에서 시뮬레이터가 Vulkan 렌더링 중 충돌하면 `Simulator.x86_64` 를 OpenGL(`-force-glcore`) 래퍼로 감싸야 합니다.
 
 > Gazebo용 `simulation_launch.py`, `attach_to_gazebo.launch.py`는 `gazebo_ros`가 설치되어 있어야 합니다.
 

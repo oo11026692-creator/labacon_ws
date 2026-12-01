@@ -27,8 +27,9 @@ def generate_launch_description():
     calib_dir = get_package_share_directory('calibration_data')
     labacon_dir = get_package_share_directory('labacon_launch')
 
+    # 시뮬레이션 전용 캘리브레이션(TF.xacro 위치 + MORAI 카메라 내부 파라미터로 계산한 값)
     def cfg(name):
-        return os.path.join(calib_dir, 'config', name)
+        return os.path.join(calib_dir, 'config_sim', name)
 
     # ---------------------------------------------------------------- 인자
     args = [
@@ -37,8 +38,8 @@ def generate_launch_description():
         DeclareLaunchArgument('left_compressed', default_value='/camera/left/image_jpeg/compressed'),
         DeclareLaunchArgument('center_compressed', default_value='/camera/center/image_jpeg/compressed'),
         DeclareLaunchArgument('right_compressed', default_value='/camera/right/image_jpeg/compressed'),
-        DeclareLaunchArgument('lidar_topic', default_value='/lidar/points',
-                              description='MORAI 라이다 PointCloud2 토픽'),
+        DeclareLaunchArgument('lidar_topic', default_value='/lidar3D',
+                              description='MORAI 라이다 PointCloud2 토픽 (센서 좌표)'),
         DeclareLaunchArgument('max_speed_kmh', default_value='10.0',
                               description='MORAI 로 보내는 속도 상한 [km/h] (안전용)'),
         DeclareLaunchArgument('steer_sign', default_value='1.0',
@@ -47,6 +48,15 @@ def generate_launch_description():
     ]
 
     # ------------------------------------------------------ MORAI 브릿지
+    # MORAI 에 ROS 2 토픽 설정을 보내고 유지한다 (config/morai_sim_ros2_config.json)
+    sim_setup = Node(
+        package='labacon_launch', executable='morai_sim_setup', name='morai_sim_setup',
+        output='screen',
+        parameters=[{
+            'config_file': os.path.join(labacon_dir, 'config', 'morai_sim_ros2_config.json'),
+        }],
+    )
+
     ego_odom = Node(
         package='labacon_launch', executable='morai_ego_odom', name='morai_ego_odom',
         output='screen',
@@ -82,6 +92,18 @@ def generate_launch_description():
                 'camera_info_yaml': cfg(f'{side}_camera_info.yaml'),
             }],
         ))
+
+    # MORAI 라이다 점군(센서 좌표) -> base_link 좌표 (/lidar/points)
+    cloud_to_base = Node(
+        package='labacon_launch', executable='morai_cloud_to_base', name='morai_cloud_to_base',
+        output='screen',
+        parameters=[{
+            'input_topic': LaunchConfiguration('lidar_topic'),
+            'output_topic': '/lidar/points',
+            'frame_id': 'base_link',
+            'offset_xyz': [1.38, 0.0, 0.70],
+        }],
+    )
 
     robot_state_publisher = Node(
         package='robot_state_publisher', executable='robot_state_publisher',
@@ -121,7 +143,7 @@ def generate_launch_description():
         package='cone_perception_cpp', executable='lidar_cone_cluster_node_cpp',
         name='lidar_cone_cluster_node_cpp', output='screen',
         parameters=[{
-            'pointcloud_topic': LaunchConfiguration('lidar_topic'),
+            'pointcloud_topic': '/lidar/points',
             'output_topic': '/cone_lidar_clusters',
             'cluster_tolerance': 0.25,
             'min_cluster_points': 8,
@@ -199,6 +221,6 @@ def generate_launch_description():
     )
 
     return LaunchDescription(
-        args + [ego_odom, cmd_bridge, robot_state_publisher] + cameras +
+        args + [sim_setup, ego_odom, cmd_bridge, cloud_to_base, robot_state_publisher] + cameras +
         [yolo, lidar_clusters] + fusion + [projector, cone_odom, planner, controller]
     )

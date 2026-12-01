@@ -192,6 +192,99 @@ class MoraiCameraAdapter(Node):
             self.info_pub.publish(self.info)
 
 
+class MoraiCloudToBase(Node):
+    """MORAI 라이다 점군(센서 좌표)을 base_link 좌표로 옮긴다.
+
+    cone_fusion / cone_projector 는 라이다 점이 base_link 좌표라고 가정하고
+    (extrinsic 의 frame_in: base_link) 계산하므로, 시뮬레이션에서는 센서 장착 위치만큼 평행이동한다.
+    장착 위치는 urdf/TF.xacro 의 base_to_lidar 와 같은 값(기본 1.38, 0, 0.70).
+    """
+
+    def __init__(self):
+        super().__init__('morai_cloud_to_base')
+        from sensor_msgs.msg import PointCloud2
+        self._PointCloud2 = PointCloud2
+
+        self.declare_parameter('input_topic', '/lidar3D')
+        self.declare_parameter('output_topic', '/lidar/points')
+        self.declare_parameter('frame_id', 'base_link')
+        self.declare_parameter('offset_xyz', [1.38, 0.0, 0.70])
+        self.declare_parameter('flip_y', False)  # MORAI 점군의 y 방향이 반대로 나오면 True
+
+        self.frame_id = self.get_parameter('frame_id').value
+        self.offset = np.array(self.get_parameter('offset_xyz').value, dtype=np.float32)
+        self.flip_y = bool(self.get_parameter('flip_y').value)
+
+        self.pub = self.create_publisher(PointCloud2, self.get_parameter('output_topic').value, 5)
+        self.create_subscription(
+            PointCloud2, self.get_parameter('input_topic').value, self._on_cloud, 5)
+
+    def _on_cloud(self, msg):
+        from sensor_msgs_py import point_cloud2
+        pts = point_cloud2.read_points(msg, field_names=['x', 'y', 'z'], skip_nans=True)
+        xyz = np.column_stack([pts['x'], pts['y'], pts['z']]).astype(np.float32)
+        if self.flip_y:
+            xyz[:, 1] *= -1.0
+        xyz += self.offset
+
+        out = point_cloud2.create_cloud_xyz32(msg.header, xyz)
+        out.header.stamp = self.get_clock().now().to_msg()
+        out.header.frame_id = self.frame_id
+        self.pub.publish(out)
+
+
+class MoraiSimSetup(Node):
+    """MORAI 에 'ROS 2 로 어떤 토픽을 켤지' 설정(/morai_sim_ros2_setup)을 보내고 계속 유지한다.
+
+    MORAI-Example-ROS2 의 morai_sim_ros2_connector 는 설정을 한 번 보내고 종료하는데,
+    이 토픽은 TRANSIENT_LOCAL 이라 발행자가 살아 있어야 늦게 접속한 시뮬레이터도 받는다.
+    같은 JSON 형식(VehicleInterface / SensorInterface)을 읽는다.
+    """
+
+    def __init__(self):
+        super().__init__('morai_sim_setup')
+        import json
+        from morai_msgs.msg import MoraiSimConfig
+        from rclpy.qos import (QoSDurabilityPolicy, QoSHistoryPolicy, QoSProfile,
+                               QoSReliabilityPolicy)
+
+        self.declare_parameter('config_file', '')
+        path = self.get_parameter('config_file').value
+        with open(path, 'r', encoding='utf-8') as f:
+            cfg = json.load(f)
+
+        def pick(section, index, key):
+            items = cfg.get(section, [])
+            return items[index].get(key, []) if index < len(items) else []
+
+        lidar = []
+        for item in cfg.get('SensorInterface', []):
+            for key in ('lidarList', 'LidarList', 'Lidar3DList', 'Lidar2DList'):
+                lidar.extend(item.get(key, []))
+
+        enc = json.JSONEncoder().encode
+        msg = MoraiSimConfig()
+        msg.publisher_list = enc(pick('VehicleInterface', 0, 'publisherList'))
+        msg.subscriber_list = enc(pick('VehicleInterface', 1, 'subscriberList'))
+        msg.service_list = enc(pick('VehicleInterface', 2, 'serviceList'))
+        msg.sensor_config_file_name = enc(
+            cfg['SensorInterface'][0].get('sensorConfigFileName', ''))
+        msg.camera_list = enc(pick('SensorInterface', 1, 'cameraList'))
+        msg.gps_list = enc(pick('SensorInterface', 2, 'GPSList'))
+        msg.imu_list = enc(pick('SensorInterface', 3, 'IMUList'))
+        msg.lidar_list = enc(lidar)
+        msg.radar_list = enc([])
+
+        qos = QoSProfile(reliability=QoSReliabilityPolicy.RELIABLE,
+                         history=QoSHistoryPolicy.KEEP_LAST, depth=10,
+                         durability=QoSDurabilityPolicy.TRANSIENT_LOCAL)
+        self.pub = self.create_publisher(MoraiSimConfig, '/morai_sim_ros2_setup', qos)
+        self.pub.publish(msg)
+        self.get_logger().info(
+            f'MORAI ROS2 설정 발행: 카메라 {len(json.loads(msg.camera_list))}개, '
+            f'라이다 {len(lidar)}개 ({path})')
+
+
 def _run(node_cls, args=None):
     rclpy.init(args=args)
     node = node_cls()
@@ -215,3 +308,11 @@ def cmd_bridge_main(args=None):
 
 def camera_adapter_main(args=None):
     _run(MoraiCameraAdapter, args)
+
+
+def cloud_to_base_main(args=None):
+    _run(MoraiCloudToBase, args)
+
+
+def sim_setup_main(args=None):
+    _run(MoraiSimSetup, args)
