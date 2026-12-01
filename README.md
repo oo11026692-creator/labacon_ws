@@ -81,7 +81,7 @@ cd ~/MoraiLauncher_Lin/MoraiLauncher_Lin && ./MoraiLauncher_Lin.x86_64
 # 2) MORAI <-> ROS 2 브릿지 (MORAI 프로그램 쪽 ROS2 연결 설정은 MORAI 매뉴얼 참고)
 source /opt/ros/humble/setup.bash
 cd ~/MORAI-Example-ROS2 && source install/setup.bash
-./release/morai_ros2_bridge_humble/morai_ros2_bridge_humble
+./release/morai_ros2_bridge_humble
 
 # 3) labacon 파이프라인 (morai_msgs 가 있는 ~/autonomous_ws 를 함께 source)
 source /opt/ros/humble/setup.bash
