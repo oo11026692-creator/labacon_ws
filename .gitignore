@@ -11,8 +11,5 @@ venv/
 __pycache__/
 *.egg-info/
 
-# 워크스페이스 복사본
-sds_ws/
-
 # 에디터
 .vscode/

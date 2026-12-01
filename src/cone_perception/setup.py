@@ -74,7 +74,7 @@ setup(
         ('share/ament_index/resource_index/packages', ['resource/' + package_name]),
         ('share/' + package_name, ['package.xml']),
         (os.path.join('share', package_name, 'data'), glob(os.path.join('data', '*'))),
-    ] + get_data_files('yolov5'),
+    ],
     install_requires=['setuptools'],
     zip_safe=True,
     maintainer='sds',
@@ -83,10 +83,7 @@ setup(
     license='MIT',
     entry_points={
         'console_scripts': [
-            'static_camera_info_pub = cone_perception.static_camera_info_pub:main',
-            'lidar_sensor_node = cone_perception.lidar_sensor_node:main',
             'lidar_cone_cluster_node = cone_perception.lidar_cone_cluster_node:main',
-            'yolov5_cone_detector = cone_perception.yolov5_cone_detector:main',
             'cone_fusion_node_left = cone_perception.cone_fusion_node_left:main',
             'cone_fusion_node_right = cone_perception.cone_fusion_node_right:main',
             'cone_fusion_node_center = cone_perception.cone_fusion_node_center:main',
