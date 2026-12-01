@@ -32,40 +32,36 @@ def generate_launch_description():
         output='screen'
     )
 
-    yolov5_device_arg = DeclareLaunchArgument('yolov5_device', default_value='cuda:0')
-    yolov5_conf_arg = DeclareLaunchArgument('yolov5_confidence', default_value='0.05')
-    yolov5_device = LaunchConfiguration('yolov5_device')
-    yolov5_conf = LaunchConfiguration('yolov5_confidence')
+    yolo_conf_arg = DeclareLaunchArgument('yolo_confidence', default_value='0.05')
+    yolo_conf = LaunchConfiguration('yolo_confidence')
 
     calib_dir = get_package_share_directory('calibration_data')
 
-    yolov5_left = Node(
-        package='cone_perception',
-        executable='yolov5_cone_detector',
-        name='yolov5_cone_detector_left',
+    yolo_left = Node(
+        package='yolo',
+        executable='cone',
+        name='yolo_cone_left',
+        output='screen',
         parameters=[
             {'use_sim_time': True},
-            {'device': yolov5_device},
-            {'confidence_threshold': yolov5_conf},
+            {'confidence_threshold': yolo_conf},
             {'image_topic': '/camera/left/left_camera/image_raw'},
-            {'detection_topic': '/cone_detections_2d_left'},
-            {'target_class': 'cone'},
-            {'allowed_colors': 'yellow'},
+            {'detection_output_topic': '/cone_detections_2d_left'},
+            {'target_color': 'yellow'},
         ],
     )
 
-    yolov5_right = Node(
-        package='cone_perception',
-        executable='yolov5_cone_detector',
-        name='yolov5_cone_detector_right',
+    yolo_right = Node(
+        package='yolo',
+        executable='cone',
+        name='yolo_cone_right',
+        output='screen',
         parameters=[
             {'use_sim_time': True},
-            {'device': yolov5_device},
-            {'confidence_threshold': yolov5_conf},
+            {'confidence_threshold': yolo_conf},
             {'image_topic': '/camera/right/right_camera/image_raw'},
-            {'detection_topic': '/cone_detections_2d_right'},
-            {'target_class': 'cone'},
-            {'allowed_colors': 'blue'},
+            {'detection_output_topic': '/cone_detections_2d_right'},
+            {'target_color': 'blue'},
         ],
     )
 
@@ -175,12 +171,11 @@ def generate_launch_description():
     )
 
     return LaunchDescription([
-        yolov5_device_arg,
-        yolov5_conf_arg,
+        yolo_conf_arg,
         robot_state_publisher,
         spawn_entity,
-        yolov5_left,
-        yolov5_right,
+        yolo_left,
+        yolo_right,
         scan_to_cloud,
         lidar_clusters,
         fusion_node,
