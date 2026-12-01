@@ -51,15 +51,15 @@ cd ~/labacon_ws
 source venv/bin/activate
 source install/setup.bash
 
-PYTHONWARNINGS=ignore ros2 launch labacon_launch labacon_launch.py \
-    yolov5_device:=cuda:0 \
-    yolov5_confidence:=0.25
+export NTRIP_USERNAME=<ID>      # RTK 보정(NTRIP) 계정
+export NTRIP_PASSWORD=<비밀번호>
+
+PYTHONWARNINGS=ignore ros2 launch labacon_launch labacon_launch.py
 ```
 
-| launch 인자 | 기본값 | 설명 |
-|---|---|---|
-| `yolov5_device` | `cuda:0` | 추론 장치 (`cpu` 가능) |
-| `yolov5_confidence` | 파일마다 다름 | 검출 신뢰도 임계값 |
+- 실제 센서(Velodyne, 카메라, EBIMU, GPS)와 ERP42가 연결되어 있어야 하며, **ERP42 구동 노드가 함께 실행되므로 차량 주변을 확인한 뒤 실행하세요.**
+- 사용 가능한 launch 인자는 `ros2 launch labacon_launch labacon_launch.py --show-args`로 확인합니다. (`host`, `port`, `mountpoint`, `username`, `password` 등 NTRIP 설정)
+- 시뮬레이션용은 `simulation_launch.py`, `attach_to_gazebo.launch.py`인데, 현재 존재하지 않는 `yolov5_cone_detector`를 참조하고 있어 동작하지 않습니다.
 
 ## 개발 메모
 
