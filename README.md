@@ -76,7 +76,6 @@ MORAI 시뮬레이터에서 같은 인식·계획·제어 파이프라인을 돌
 
 ### 1. 센서/네트워크 프리셋 설치 (최초 1회)
 
-센서는 실제 차량의 `urdf/TF.xacro` 위치와 같게, 카메라는 실제 내부 파라미터(fx=648, 640x480, FOV 52.6°)와 같게 달아야 합니다.
 프리셋을 MORAI 런처 설정 폴더에 복사하세요. (버전 폴더 `24.R2.H2`는 설치된 시뮬레이터 버전에 맞게)
 
 ```bash
@@ -85,15 +84,21 @@ cp src/labacon_launch/config/morai/SensorInfo_WeGo_ERP42.json  $S/Sensor/24.R2.H
 cp src/labacon_launch/config/morai/NetworkInfo_WeGo_ERP42.json $S/Network/24.R2.H2/
 ```
 
-| 센서 | ID | 위치(MORAI 좌표) |
-|---|---|---|
-| 카메라 좌 / 중앙 / 우 | 1 / 3 / 4 | x 0.70, y −0.12 / 0 / +0.12, z 1.29 |
-| 3D 라이다 | 2 | x 1.38, y 0, z 0.81 |
+| 센서 | ID | 위치 (MORAI 좌표, x 앞 / y 오른쪽+ / z 지면 기준) | 설정 |
+|---|---|---|---|
+| 카메라 좌 | 1 | x 0.40, y −0.09, z 1.00, yaw 330° | 640x480, FOV 90°, ROS 2 |
+| 카메라 중앙 | 3 | x 0.40, y 0, z 1.00, yaw 0° | 〃 |
+| 카메라 우 | 4 | x 0.40, y +0.17, z 1.00, yaw 30° | 〃 |
+| 3D 라이다 | 2 | x 0.68, y 0, z 0.40 | ROS 2 |
+
+- **모든 센서의 통신 방식(`commType`)은 3(ROS 2)이어야 합니다.** 1(rosbridge websocket)이면 ROS 2 토픽이 안 나오고 `WebSocket closed` 오류가 쌓입니다.
+- 센서 위치를 바꾸면 프리셋을 수정하고 `python3 tools/gen_morai_sim_calib.py` 를 실행해 `urdf/TF_sim.xacro` 와 `calibration_data/config_sim/` 을 다시 만든 뒤, 프리셋을 MORAI 에 다시 복사하세요.
 
 ### 2. 실행 순서 (터미널마다 ROS 환경을 source)
 
 ```bash
-# 1) MORAI 런처 실행 → 로그인 → 맵/시나리오, 위 센서·네트워크 프리셋 선택 → 시뮬레이터 실행
+# 1) MORAI 런처 실행 → 로그인 → 시뮬레이터 실행 → 맵(예: V_IND_WeGo_Lab) + 차량 WeGo ERP42 선택 → Start
+#    차량(Ego-0)이 화면에 보일 때까지 진행한다.
 cd ~/MoraiLauncher_Lin/MoraiLauncher_Lin && ./MoraiLauncher_Lin.x86_64
 
 # 2) MORAI <-> ROS 2 브릿지 (계속 켜 둠)
@@ -108,16 +113,16 @@ source ~/labacon_ws/install/setup.bash
 ros2 launch labacon_launch morai_launch.py
 ```
 
-확인: `ros2 topic list` 에 `/Ego_topic`, `/camera/*/image_jpeg/compressed`, `/lidar3D` 가 보이고
-`ros2 topic hz` 로 데이터가 들어오는지 봅니다.
+- **순서가 중요합니다: 시뮬레이터에 차량이 뜬 뒤 → 브릿지 → launch.** `morai_sim_setup` 이 MORAI 에 토픽 설정을 보내는데, 시뮬레이터가 꺼져 있을 때 보낸 설정은 전달되지 않습니다. 시뮬레이터를 다시 켰다면 `ros2 launch` 를 다시 실행하세요.
+- 확인: `ros2 topic list` 에 `/Ego_topic`, `/camera/*/image_jpeg/compressed`, `/lidar3D` 가 보이고 `ros2 topic hz` 로 데이터가 들어오는지 봅니다.
 
 ### 3. 주의
 
-- 캘리브레이션은 시뮬레이션 전용 `calibration_data/config_sim/`(TF.xacro 위치와 위 카메라 내부 파라미터로 계산)을 씁니다. 센서 위치/FOV를 바꾸면 이 파일도 다시 계산해야 합니다.
+- 캘리브레이션은 시뮬레이션 전용 `calibration_data/config_sim/`(위 프리셋의 센서 위치/FOV로 계산)을 씁니다.
 - 속도 단위: MORAI는 km/h, 이 파이프라인은 m/s입니다. 변환은 브릿지에서만 합니다.
 - 시뮬레이션에는 EKF가 없어서 콘 좌표를 `odom`이 아니라 `map` 프레임으로 변환합니다.
 - 조향이 반대로 움직이면 `steer_sign:=-1.0`, 라이다 좌우가 반대면 `morai_cloud_to_base`의 `flip_y`를 켜세요.
-- RTX 50 시리즈 등에서 시뮬레이터가 Vulkan 렌더링 중 충돌하면 `Simulator.x86_64` 를 OpenGL(`-force-glcore`) 래퍼로 감싸야 합니다.
+- **RTX 50 시리즈에서 시뮬레이터가 Vulkan 렌더링 중 충돌**하면 `Simulator.x86_64` 를 래퍼로 감싸 `-force-vulkan -force-gfx-direct`(단일 스레드 렌더링)로 실행하세요. OpenGL(`-force-glcore`)은 충돌은 없지만 **카메라 센서가 동작하지 않습니다**(`Failed to read GPU texture`).
 
 > Gazebo용 `simulation_launch.py`, `attach_to_gazebo.launch.py`는 `gazebo_ros`가 설치되어 있어야 합니다.
 

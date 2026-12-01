@@ -10,10 +10,11 @@ MORAI 브릿지(morai_bridge.py)로 대체한 구성이다.
 사전 조건 (README 의 'MORAI 시뮬레이션' 참고):
   - ~/autonomous_ws/install/setup.bash 를 source 해서 morai_msgs 를 사용할 수 있어야 한다.
   - MORAI 센서 설정의 토픽 이름이 아래 launch 인자 기본값과 같거나, 인자로 넘겨야 한다.
-  - MORAI 센서 장착 위치가 urdf/TF.xacro 와 같아야 한다.
+  - MORAI 센서 장착 위치가 config/morai/SensorInfo_WeGo_ERP42.json(-> urdf/TF_sim.xacro, config_sim)과 같아야 한다.
 """
 import os
 
+import yaml
 from ament_index_python.packages import get_package_share_directory
 from launch import LaunchDescription
 from launch.actions import DeclareLaunchArgument
@@ -27,9 +28,12 @@ def generate_launch_description():
     calib_dir = get_package_share_directory('calibration_data')
     labacon_dir = get_package_share_directory('labacon_launch')
 
-    # 시뮬레이션 전용 캘리브레이션(TF.xacro 위치 + MORAI 카메라 내부 파라미터로 계산한 값)
+    # 시뮬레이션 전용 TF/캘리브레이션: MORAI 센서 프리셋에서 tools/gen_morai_sim_calib.py 로 계산한 값
     def cfg(name):
         return os.path.join(calib_dir, 'config_sim', name)
+
+    with open(cfg('sim_mount.yaml'), 'r', encoding='utf-8') as f:
+        lidar_offset = [float(v) for v in yaml.safe_load(f)['lidar_offset_xyz']]
 
     # ---------------------------------------------------------------- 인자
     args = [
@@ -101,7 +105,7 @@ def generate_launch_description():
             'input_topic': LaunchConfiguration('lidar_topic'),
             'output_topic': '/lidar/points',
             'frame_id': 'base_link',
-            'offset_xyz': [1.38, 0.0, 0.70],
+            'offset_xyz': lidar_offset,
         }],
     )
 
@@ -110,7 +114,7 @@ def generate_launch_description():
         output='screen',
         parameters=[{
             'robot_description': xacro.process_file(
-                os.path.join(labacon_dir, 'urdf', 'TF.xacro')).toxml(),
+                os.path.join(labacon_dir, 'urdf', 'TF_sim.xacro')).toxml(),
         }],
     )
 

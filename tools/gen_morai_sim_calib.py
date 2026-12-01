@@ -1,0 +1,152 @@
+#!/usr/bin/env python3
+"""MORAI 센서 프리셋(SensorInfo_*.json)으로부터 시뮬레이션용 TF/캘리브레이션을 계산한다.
+
+입력 : src/labacon_launch/config/morai/SensorInfo_WeGo_ERP42.json  (MORAI 에 설치하는 센서 프리셋)
+출력 : src/labacon_launch/urdf/TF_sim.xacro                         (센서 장착 위치를 프리셋 값으로 바꾼 TF)
+       src/calibration_data/config_sim/{left,center,right}_camera_info.yaml
+       src/calibration_data/config_sim/{left,center,right}_lidar_extrinsic.yaml
+       src/calibration_data/config_sim/sim_mount.yaml               (라이다 장착 위치)
+
+사용법: python3 tools/gen_morai_sim_calib.py [프리셋.json]
+센서 위치/FOV 를 바꾸면 프리셋 수정 -> 이 스크립트 실행 -> MORAI 에 프리셋 복사 순서로 한다.
+
+좌표 변환 (MORAI -> ROS base_link):
+  MORAI 는 y 가 오른쪽(+), yaw 가 시계방향(+), z 는 지면 기준.
+  ROS 는 y 가 왼쪽(+), yaw 가 반시계(+), base_link 는 지면에서 BASE_LINK_Z 만큼 위.
+"""
+import json
+import math
+import os
+import re
+import sys
+
+import numpy as np
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BASE_LINK_Z = 0.11  # TF.xacro: base_footprint -> base_link
+
+
+def rot_z(a):
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[c, -s, 0], [s, c, 0], [0, 0, 1]])
+
+
+def rot_x(a):
+    c, s = math.cos(a), math.sin(a)
+    return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
+
+
+R_OPTICAL = rot_z(-math.pi / 2) @ rot_x(-math.pi / 2)  # TF.xacro 의 *_optical 조인트 rpy
+
+
+def to_ros(sensor):
+    x, y, z = (float(sensor['pos'][k]) for k in 'xyz')
+    yaw = float(sensor['rot']['yaw'])
+    yaw = -((yaw + 180.0) % 360.0 - 180.0)  # [-180,180) 로 감싼 뒤 부호 반전
+    return x, -y, z - BASE_LINK_Z, math.radians(yaw)
+
+
+def fmt(values):
+    return ', '.join(f'{v:.10f}' for v in values)
+
+
+def main():
+    preset_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(
+        ROOT, 'src/labacon_launch/config/morai/SensorInfo_WeGo_ERP42.json')
+    with open(preset_path, encoding='utf-8') as f:
+        preset = json.load(f)
+
+    # --- 카메라: ROS y(왼쪽+) 큰 순서대로 left / center / right
+    cams = []
+    for c in preset['cameraList']:
+        x, y, z, yaw = to_ros(c)
+        cc = c['cc']
+        w, h = int(cc['cameraResWidth']), int(cc['cameraResHeight'])
+        fx = (w / 2.0) / math.tan(math.radians(float(cc['cameraFOV'])) / 2.0)
+        cams.append({'id': c['m_SensorUniqueID'], 'xyz': (x, y, z), 'yaw': yaw,
+                     'w': w, 'h': h, 'fx': fx, 'cx': w / 2.0, 'cy': h / 2.0})
+    if len(cams) != 3:
+        sys.exit(f'카메라가 3대여야 합니다 (현재 {len(cams)}대)')
+    cams.sort(key=lambda c: -c['xyz'][1])
+    for side, cam in zip(('left', 'center', 'right'), cams):
+        cam['side'] = side
+
+    lidar = preset['Lidar3DList'][0]
+    lx, ly, lz, _ = to_ros(lidar)
+
+    calib_dir = os.path.join(ROOT, 'src/calibration_data/config_sim')
+    os.makedirs(calib_dir, exist_ok=True)
+
+    for cam in cams:
+        side = cam['side']
+        pose = np.eye(4)
+        pose[:3, :3] = rot_z(cam['yaw']) @ R_OPTICAL   # base_link 기준 optical 프레임의 자세
+        pose[:3, 3] = cam['xyz']
+        t_in = np.linalg.inv(pose)                      # base_link 좌표의 점 -> optical 좌표
+        with open(os.path.join(calib_dir, f'{side}_lidar_extrinsic.yaml'), 'w') as f:
+            f.write(f"""T_lidar_to_camera:
+  frame_in: base_link
+  frame_out: camera_{side}_optical
+  rows: 4
+  cols: 4
+  data: [{fmt(t_in.reshape(-1))}]
+""")
+        fx, cx, cy = cam['fx'], cam['cx'], cam['cy']
+        with open(os.path.join(calib_dir, f'{side}_camera_info.yaml'), 'w') as f:
+            f.write(f"""image_width: {cam['w']}
+image_height: {cam['h']}
+camera_name: {side}_camera
+camera_matrix:
+  rows: 3
+  cols: 3
+  data: [{fx:.10f}, 0.0, {cx:.10f}, 0.0, {fx:.10f}, {cy:.10f}, 0.0, 0.0, 1.0]
+distortion_model: plumb_bob
+distortion_coefficients:
+  rows: 1
+  cols: 5
+  data: [0.0, 0.0, 0.0, 0.0, 0.0]
+rectification_matrix:
+  rows: 3
+  cols: 3
+  data: [1, 0, 0, 0, 1, 0, 0, 0, 1]
+projection_matrix:
+  rows: 3
+  cols: 4
+  data: [{fx:.10f}, 0.0, {cx:.10f}, 0.0, 0.0, {fx:.10f}, {cy:.10f}, 0.0, 0.0, 0.0, 1.0, 0.0]
+""")
+
+    with open(os.path.join(calib_dir, 'sim_mount.yaml'), 'w') as f:
+        f.write(f"""# generate by tools/gen_morai_sim_calib.py (MORAI 센서 프리셋 기준)
+lidar_offset_xyz: [{lx:.4f}, {ly:.4f}, {lz:.4f}]   # base_link 기준 라이다 위치
+camera_sensor_ids: {{left: {cams[0]['id']}, center: {cams[1]['id']}, right: {cams[2]['id']}}}
+""")
+
+    # --- TF_sim.xacro: TF.xacro 의 센서 조인트 origin 만 교체
+    src = open(os.path.join(ROOT, 'src/labacon_launch/urdf/TF.xacro'), encoding='utf-8').read()
+
+    def set_origin(text, joint, xyz, yaw):
+        pat = re.compile(r'(<joint name="%s"[^>]*>\s*<origin xyz=")[^"]*(" rpy=")[^"]*(")' % joint)
+        new, n = pat.subn(
+            lambda m: f'{m.group(1)}{xyz[0]:.4f} {xyz[1]:.4f} {xyz[2]:.4f}{m.group(2)}0 0 {yaw:.4f}{m.group(3)}', text)
+        if n != 1:
+            sys.exit(f'TF.xacro 에서 조인트 {joint} 를 찾지 못했습니다')
+        return new
+
+    out = set_origin(src, 'base_to_lidar', (lx, ly, lz), 0.0)
+    for cam in cams:
+        out = set_origin(out, f'base_to_cam_{cam["side"]}', cam['xyz'], cam['yaw'])
+    header = '<!-- generated by tools/gen_morai_sim_calib.py from the MORAI sensor preset. Do not edit. -->\n'
+    out = out.replace('<robot name="erp42_tf">', '<robot name="erp42_tf_sim">', 1)
+    out = re.sub(r'(<\?xml[^>]*\?>\n)', r'\1' + header, out, count=1)
+    with open(os.path.join(ROOT, 'src/labacon_launch/urdf/TF_sim.xacro'), 'w', encoding='utf-8') as f:
+        f.write(out)
+
+    print('생성 완료')
+    for cam in cams:
+        print(f"  {cam['side']:6s} id={cam['id']} xyz=({cam['xyz'][0]:.3f}, {cam['xyz'][1]:.3f}, {cam['xyz'][2]:.3f}) "
+              f"yaw={math.degrees(cam['yaw']):7.2f}deg fx={cam['fx']:.1f}")
+    print(f'  lidar  xyz=({lx:.3f}, {ly:.3f}, {lz:.3f})')
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,3 @@
+# generate by tools/gen_morai_sim_calib.py (MORAI 센서 프리셋 기준)
+lidar_offset_xyz: [0.6800, -0.0000, 0.2900]   # base_link 기준 라이다 위치
+camera_sensor_ids: {left: 1, center: 3, right: 4}

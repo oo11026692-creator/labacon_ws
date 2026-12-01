@@ -197,7 +197,7 @@ class MoraiCloudToBase(Node):
 
     cone_fusion / cone_projector 는 라이다 점이 base_link 좌표라고 가정하고
     (extrinsic 의 frame_in: base_link) 계산하므로, 시뮬레이션에서는 센서 장착 위치만큼 평행이동한다.
-    장착 위치는 urdf/TF.xacro 의 base_to_lidar 와 같은 값(기본 1.38, 0, 0.70).
+    장착 위치는 MORAI 센서 프리셋의 라이다 위치(launch 에서 sim_mount.yaml 로 전달).
     """
 
     def __init__(self):
@@ -208,7 +208,7 @@ class MoraiCloudToBase(Node):
         self.declare_parameter('input_topic', '/lidar3D')
         self.declare_parameter('output_topic', '/lidar/points')
         self.declare_parameter('frame_id', 'base_link')
-        self.declare_parameter('offset_xyz', [1.38, 0.0, 0.70])
+        self.declare_parameter('offset_xyz', [0.68, 0.0, 0.29])
         self.declare_parameter('flip_y', False)  # MORAI 점군의 y 방향이 반대로 나오면 True
 
         self.frame_id = self.get_parameter('frame_id').value

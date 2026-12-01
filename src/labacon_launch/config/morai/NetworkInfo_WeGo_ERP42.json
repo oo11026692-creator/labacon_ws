@@ -2,11 +2,11 @@
   "egoNetworkData": [
     {
       "UNIQUEID": 0,
-      "connectedType": 3,
+      "connectedType": 1,
       "listEgoNetworkInfo": [
         {
-          "netType": 3,
-          "PUBSUB_TYPE": 771,
+          "netType": 1,
+          "PUBSUB_TYPE": 515,
           "Division_TYPE": 3,
           "config": {
             "commType": 0,
@@ -82,26 +82,26 @@
           },
           "EgoCtrlConfig": {
             "egoCtrlMode": 1,
-            "_PUBSUB_TYPE": 0,
-            "commType": 3,
+            "_PUBSUB_TYPE": 515,
+            "commType": 1,
             "ctrlSleepTime": 0.016666999086737633,
             "udpConfig": {
               "hostIP": "127.0.0.1",
-              "hostPort": 9090,
+              "hostPort": 9091,
               "destinationIP": "127.0.0.1",
-              "destinationPort": 9090,
+              "destinationPort": 9092,
               "receiveTimeout": 50,
-              "isBufferThreadActivated": false,
-              "receiveBufferSize": 0,
+              "isBufferThreadActivated": true,
+              "receiveBufferSize": 55,
               "sizeOfAuxHeader": 12
             },
             "rosConfig": {
-              "handlerType": 1,
+              "handlerType": 0,
               "ConnectionTimeout": 1000,
               "RosBridgeServerUrl": "ws://127.0.0.1:9090",
               "RosBridgeIP": "127.0.0.1",
               "RosBridgePort": 9090,
-              "Topic": "/ctrl_cmd_0",
+              "Topic": "/dafault_topic",
               "RosMessageOnOff": true,
               "frameID": "",
               "childFrameID": ""
@@ -147,20 +147,20 @@
           }
         },
         {
-          "netType": 3,
+          "netType": 1,
           "PUBSUB_TYPE": 258,
           "Division_TYPE": 1,
           "config": {
-            "commType": 3,
+            "commType": 1,
             "pubSleepTime": 0.019999999552965164,
             "pubFrequency": 50.0,
             "udpConfig": {
               "hostIP": "127.0.0.1",
-              "hostPort": 9090,
+              "hostPort": 7603,
               "destinationIP": "127.0.0.1",
-              "destinationPort": 9090,
+              "destinationPort": 7502,
               "receiveTimeout": 50,
-              "isBufferThreadActivated": false,
+              "isBufferThreadActivated": true,
               "receiveBufferSize": 0,
               "sizeOfAuxHeader": 12
             },
@@ -170,7 +170,7 @@
               "RosBridgeServerUrl": "ws://127.0.0.1:9090",
               "RosBridgeIP": "127.0.0.1",
               "RosBridgePort": 9090,
-              "Topic": "/GetTrafficLightStatus",
+              "Topic": "/dafault_topic",
               "RosMessageOnOff": true,
               "frameID": "",
               "childFrameID": ""
@@ -289,11 +289,11 @@
           }
         },
         {
-          "netType": 3,
+          "netType": 0,
           "PUBSUB_TYPE": 267,
           "Division_TYPE": 1,
           "config": {
-            "commType": 3,
+            "commType": 0,
             "pubSleepTime": 0.019999999552965164,
             "pubFrequency": 50.0,
             "udpConfig": {
@@ -312,10 +312,10 @@
               "RosBridgeServerUrl": "ws://127.0.0.1:9090",
               "RosBridgeIP": "127.0.0.1",
               "RosBridgePort": 9090,
-              "Topic": "/tf",
+              "Topic": "/dafault_topic",
               "RosMessageOnOff": true,
-              "frameID": "/map",
-              "childFrameID": "/base_link"
+              "frameID": "",
+              "childFrameID": ""
             },
             "ros2Config": {
               "IsOn": false,
@@ -431,20 +431,20 @@
           }
         },
         {
-          "netType": 3,
+          "netType": 1,
           "PUBSUB_TYPE": 770,
           "Division_TYPE": 1,
           "config": {
-            "commType": 3,
+            "commType": 1,
             "pubSleepTime": 0.019999999552965164,
             "pubFrequency": 50.0,
             "udpConfig": {
               "hostIP": "127.0.0.1",
-              "hostPort": 9090,
+              "hostPort": 908,
               "destinationIP": "127.0.0.1",
-              "destinationPort": 9090,
+              "destinationPort": 909,
               "receiveTimeout": 50,
-              "isBufferThreadActivated": false,
+              "isBufferThreadActivated": true,
               "receiveBufferSize": 0,
               "sizeOfAuxHeader": 12
             },
@@ -454,7 +454,7 @@
               "RosBridgeServerUrl": "ws://127.0.0.1:9090",
               "RosBridgeIP": "127.0.0.1",
               "RosBridgePort": 9090,
-              "Topic": "/Ego_topic",
+              "Topic": "/dafault_topic",
               "RosMessageOnOff": true,
               "frameID": "",
               "childFrameID": ""
@@ -573,20 +573,20 @@
           }
         },
         {
-          "netType": 3,
+          "netType": 1,
           "PUBSUB_TYPE": 772,
           "Division_TYPE": 1,
           "config": {
-            "commType": 3,
+            "commType": 1,
             "pubSleepTime": 0.019999999552965164,
             "pubFrequency": 50.0,
             "udpConfig": {
               "hostIP": "127.0.0.1",
-              "hostPort": 9090,
+              "hostPort": 7605,
               "destinationIP": "127.0.0.1",
-              "destinationPort": 9090,
+              "destinationPort": 7505,
               "receiveTimeout": 50,
-              "isBufferThreadActivated": false,
+              "isBufferThreadActivated": true,
               "receiveBufferSize": 0,
               "sizeOfAuxHeader": 12
             },
@@ -596,7 +596,7 @@
               "RosBridgeServerUrl": "ws://127.0.0.1:9090",
               "RosBridgeIP": "127.0.0.1",
               "RosBridgePort": 9090,
-              "Topic": "/Object_topic",
+              "Topic": "/dafault_topic",
               "RosMessageOnOff": true,
               "frameID": "",
               "childFrameID": ""
@@ -715,30 +715,30 @@
           }
         },
         {
-          "netType": 3,
+          "netType": 1,
           "PUBSUB_TYPE": 259,
           "Division_TYPE": 2,
           "config": {
-            "commType": 3,
+            "commType": 1,
             "pubSleepTime": 0.019999999552965164,
             "pubFrequency": 50.0,
             "udpConfig": {
               "hostIP": "127.0.0.1",
-              "hostPort": 9090,
+              "hostPort": 7607,
               "destinationIP": "127.0.0.1",
-              "destinationPort": 9090,
+              "destinationPort": 7503,
               "receiveTimeout": 50,
-              "isBufferThreadActivated": false,
-              "receiveBufferSize": 0,
+              "isBufferThreadActivated": true,
+              "receiveBufferSize": 48,
               "sizeOfAuxHeader": 12
             },
             "rosConfig": {
-              "handlerType": 1,
+              "handlerType": 0,
               "ConnectionTimeout": 1000,
               "RosBridgeServerUrl": "ws://127.0.0.1:9090",
               "RosBridgeIP": "127.0.0.1",
               "RosBridgePort": 9090,
-              "Topic": "/SetTrafficLight",
+              "Topic": "/dafault_topic",
               "RosMessageOnOff": true,
               "frameID": "",
               "childFrameID": ""
