@@ -85,6 +85,9 @@ setup(
     entry_points={
         'console_scripts': [
             'scan_to_cloud2 = labacon_launch.scan_to_cloud2:main',
+            'morai_ego_odom = labacon_launch.morai_bridge:ego_odom_main',
+            'morai_cmd_bridge = labacon_launch.morai_bridge:cmd_bridge_main',
+            'morai_camera_adapter = labacon_launch.morai_bridge:camera_adapter_main',
         ],
     },
     cmdclass={'develop': DevelopCommand},
