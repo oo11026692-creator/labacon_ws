@@ -1,0 +1,105 @@
+{
+  "VehicleInterface": [
+    {
+      "publisherList": [
+        {
+          "ros2Config": {
+            "enable": true,
+            "messageType": "morai_msgs/EgoVehicleStatus",
+            "Topic": "/Ego_topic",
+            "frameID": "base_link",
+            "childFrameID": ""
+          }
+        }
+      ]
+    },
+    {
+      "subscriberList": [
+        {
+          "ros2Config": {
+            "enable": true,
+            "messageType": "morai_msgs/CtrlCmd",
+            "Topic": "/ctrl_cmd",
+            "frameID": "",
+            "childFrameID": ""
+          }
+        }
+      ]
+    },
+    {
+      "serviceList": []
+    }
+  ],
+  "SensorInterface": [
+    {
+      "sensorConfigFileName": ""
+    },
+    {
+      "cameraList": [
+        {
+          "m_TargetUniqueID": 0,
+          "m_SensorUniqueID": 1,
+          "m_SensorType": 1,
+          "m_FrameRate": 30.0,
+          "ros2Config": {
+            "enable": true,
+            "messageType": "sensor_msgs/CompressedImage",
+            "Topic": "/camera/left/image_jpeg/compressed",
+            "frameID": "camera_left_optical",
+            "childFrameID": ""
+          }
+        },
+        {
+          "m_TargetUniqueID": 0,
+          "m_SensorUniqueID": 3,
+          "m_SensorType": 1,
+          "m_FrameRate": 30.0,
+          "ros2Config": {
+            "enable": true,
+            "messageType": "sensor_msgs/CompressedImage",
+            "Topic": "/camera/center/image_jpeg/compressed",
+            "frameID": "camera_center_optical",
+            "childFrameID": ""
+          }
+        },
+        {
+          "m_TargetUniqueID": 0,
+          "m_SensorUniqueID": 4,
+          "m_SensorType": 1,
+          "m_FrameRate": 30.0,
+          "ros2Config": {
+            "enable": true,
+            "messageType": "sensor_msgs/CompressedImage",
+            "Topic": "/camera/right/image_jpeg/compressed",
+            "frameID": "camera_right_optical",
+            "childFrameID": ""
+          }
+        }
+      ]
+    },
+    {
+      "GPSList": []
+    },
+    {
+      "IMUList": []
+    },
+    {
+      "lidarList": [
+        {
+          "m_TargetUniqueID": 0,
+          "m_SensorUniqueID": 2,
+          "m_SensorType": 2,
+          "m_FrameRate": 10.0,
+          "ros2Config": {
+            "enable": true,
+            "messageType": "sensor_msgs/PointCloud2",
+            "Topic": "/lidar3D",
+            "frameID": "Lidar3D-2",
+            "childFrameID": ""
+          }
+        }
+      ]
+    }
+  ],
+  "MiscInterface": []
+}
