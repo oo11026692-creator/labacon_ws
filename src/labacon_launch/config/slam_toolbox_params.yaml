@@ -1,0 +1,27 @@
+slam_toolbox:
+  ros__parameters:
+    use_sim_time: False
+    mode: mapping
+    map_frame: map
+    odom_frame: odom
+    base_frame: base_link
+    scan_topic: /scan
+    max_laser_range: 200.0
+    min_laser_range: 0.1
+    resolution: 0.05
+    max_undetected_ray_length: 2.0
+    transform_publish_period: 0.05
+    map_update_interval: 0.5
+    subscribe_scan: True
+    lookup_transform_timeout: 0.2
+    use_scan_matching: True
+    loop_closure_detection_enable: True
+    loop_closure_threshold: 0.65
+    use_online_correlative_scan_matcher: False
+    sst_ratio: 0.5
+    incremental_pose_estimation: True
+
+# Notes:
+# - 값들은 VLP-16과 실환경에 맞춰 조정하세요.
+# - online_async_launch.py를 실행할 때 이 파일을 params로 전달하려면
+#   launch 명령이나 사용자 런치에서 파라미터 파일 경로를 지정하세요.

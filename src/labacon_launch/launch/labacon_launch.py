@@ -379,7 +379,7 @@ def generate_launch_description():
         name='ebimu_publisher',
         output='screen',
         parameters=[
-            {'port': '/dev/ttyUSB1'},
+            {'port': '/dev/ttyUSB3'},
             {'baudrate': 921600},
         ]
     )

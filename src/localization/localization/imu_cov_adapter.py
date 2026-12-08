@@ -31,11 +31,32 @@ class ImuCovAdapter(Node):
         self.pub = self.create_publisher(Imu, '/imu/data_parsed_cov', 100)
 
     def cb(self, m: Imu):
+        # 1. Quaternion 정규화
         if _q_norm_ok(m):
             _normalize_q(m)
-        # Covariance is now set by imu_parser.py, so we pass it through.
-        # If quaternion was invalid, orientation_covariance[0] will be -1.0 from imu_parser.py
 
+        # 2. Orientation covariance (roll, pitch, yaw)
+        m.orientation_covariance = [
+            ORI_STD_RP**2, 0.0, 0.0,
+            0.0, ORI_STD_RP**2, 0.0,
+            0.0, 0.0, ORI_STD_Y**2
+        ]
+
+        # 3. Angular velocity covariance (wx, wy, wz)
+        m.angular_velocity_covariance = [
+            GYR_STD**2, 0.0, 0.0,
+            0.0, GYR_STD**2, 0.0,
+            0.0, 0.0, GYR_STD**2
+        ]
+
+        # 4. Linear acceleration covariance (ax, ay, az)
+        m.linear_acceleration_covariance = [
+            ACC_STD**2, 0.0, 0.0,
+            0.0, ACC_STD**2, 0.0,
+            0.0, 0.0, ACC_STD**2
+        ]
+
+        # 5. Publish
         self.pub.publish(m)
 
 def main():
